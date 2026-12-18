@@ -217,4 +217,5 @@ Build the smallest thing that solves the task. Nothing more.
 - Checks built: `branch-protection`, `ci-on-pr`, `ci-green`, `commit-messages`, `direct-pushes`, `env-tracked`, `env-in-history`, `agent-files`, `secrets-in-code`, `secrets-in-history`, `secrets-logged`, `env-example`, `push-protection`, `readme`. The report is grouped by section, shows the checked branch, and has a fix hint under each warning and failure.
 - Roadmap and progress: private GitHub project "repo-ready roadmap" (Version and Priority fields).
 - Tested against other people's repos (blobless clones in `C:\dev\tests\repo-ready-tests`); false alarms found there are fixed before new checks.
-- Next (v0.3.0): `--json` (RR-07) and `--ci` exit codes (RR-08).
+- `--json` prints the report as JSON (`jsonReport()` in `runner.ts`); stdout holds only the JSON.
+- Next (v0.3.0): `--ci` exit codes (RR-08).
