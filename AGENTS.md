@@ -181,7 +181,7 @@ Each check has a test file next to it (`env-tracked.test.ts`).
 - A release, in order: bump `version` in `package.json` (PR into `develop`), release PR into `main`, then create the GitHub release (`gh release create vX.Y.Z --target <main sha> --generate-notes`). Creating the release runs `.github/workflows/publish.yml`, which stages the version on npm with Trusted Publishing and provenance. Then the maintainer approves it on npmjs.com → Staged Packages with their security key; only then is it live. Never `npm publish` from a laptop (docs/decisions/0003).
 - Before merging a pull request into `develop`, its branch must be up to date with `develop`. Use "Update branch" on the pull request.
 - CI runs on every pull request: lint, type check, tests, build.
-- Commit messages follow Conventional Commits: `feat(checks): add env-in-history check`.
+- Commit messages follow Conventional Commits: `feat(checks): add env-in-history check`. The body is a bullet list (`- ...`), one change per bullet, never a paragraph.
 - No AI attribution in commit messages. Never mention Claude or any AI tool in commits or PRs.
 - Ask me before any commit, push, branch change or deleting files.
 - **Never merge a pull request, into `develop` or `main`.** Open it, wait for CI, and leave the review and the merge to me, every time. No auto-merge: it is off in the repo settings, Dependabot pull requests go into `develop` and are reviewed like any other, and the Actions token cannot approve pull requests.
