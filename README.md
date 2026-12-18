@@ -12,6 +12,27 @@ no leaked `.env` files, and a README that explains how to run the project.
 
 > Early release (0.x). Checks and output may change between versions.
 
+## The problem it solves
+
+AI tools make it easy to build an app that works. They don't keep the repo healthy, and the
+repo is what other people look at: a recruiter, a reviewer, someone who wants to contribute.
+Many repos shared today look like this:
+
+- one branch, `main`, with every change pushed straight to it and no pull requests
+- no CI, so nothing checks a change before it lands
+- commits called "update", "fix" or "changes"
+- API keys in a committed `.env`, in docs or `.env.example` an AI agent wrote, or in an old
+  commit that was "deleted" but is still in the history
+- local AI agent files committed, such as `.claude/settings.local.json`, which can hold
+  approved commands with secrets in them
+- no README, or the default one, with no way to run the project
+
+Nothing tells you about any of this until someone else notices. Leaked keys are found by bots
+within minutes of a push.
+
+repo-ready checks all of it with one command and tells you what is missing and how to fix it.
+It reads your local git history and your GitHub settings, and changes nothing.
+
 ## Quick start
 
 Run it inside your project folder:
