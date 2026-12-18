@@ -218,4 +218,4 @@ Build the smallest thing that solves the task. Nothing more.
 - Roadmap and progress: private GitHub project "repo-ready roadmap" (Version and Priority fields).
 - Tested against other people's repos (blobless clones in `C:\dev\tests\repo-ready-tests`); false alarms found there are fixed before new checks.
 - `--json` prints the report as JSON (`jsonReport()` in `runner.ts`); stdout holds only the JSON.
-- Next (v0.3.0): `--ci` exit codes (RR-08).
+- `--ci` exits with 1 when a check fails (`exitCode()` in `runner.ts`); warnings never fail. Exit 2 means repo-ready could not run (not a git repo).

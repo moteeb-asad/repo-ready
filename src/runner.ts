@@ -31,6 +31,11 @@ export function jsonReport(header: Header, grouped: GroupResults[]) {
   };
 }
 
+// --ci: exit code 1 when a check fails. Warnings never fail the run.
+export function exitCode(results: Result[]): 0 | 1 {
+  return results.some((result) => result.status === "fail") ? 1 : 0;
+}
+
 function printReport(header: Header, grouped: GroupResults[]): void {
   console.log(`${pc.bold("check-repo-ready")}  ${header.repo} (${header.branch})`);
   if (header.note) console.log(pc.yellow(`→ ${header.note}`));
