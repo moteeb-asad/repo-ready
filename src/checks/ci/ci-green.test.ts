@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { type CheckRun, judgeCiGreen } from "./ci-green.js";
 
 const SHA = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
-const run = (name: string, conclusion: string | null, status = "completed"): CheckRun => ({ name, status, conclusion });
+const run = (name: string, conclusion: string | null, status = "completed", startedAt: string | null = "2026-12-01T10:00:00Z"): CheckRun => ({
+  name,
+  status,
+  conclusion,
+  startedAt,
+});
 
 describe("judgeCiGreen", () => {
   it("passes when every run succeeded", () => {
@@ -47,6 +52,26 @@ describe("judgeCiGreen", () => {
 
   it("a failure wins over runs still going", () => {
     expect(judgeCiGreen("main", SHA, [run("check", "failure"), run("e2e", null, "queued")]).status).toBe("fail");
+  });
+
+  it("counts each check once when its workflow ran several times on the commit", () => {
+    const runs = ["2026-11-22T17:39:27Z", "2026-11-29T19:24:49Z", "2026-12-06T19:25:04Z"].map((at) => run("CodeQL", "success", "completed", at));
+    expect(judgeCiGreen("main", SHA, [...runs, run("check", "success")]).message).toBe("2 checks passed on main (a1b2c3d)");
+  });
+
+  it("passes when an older run of a check failed and the newest one passed", () => {
+    const runs = [run("CodeQL", "failure", "completed", "2026-11-29T19:24:49Z"), run("CodeQL", "success", "completed", "2026-12-06T19:25:04Z")];
+    expect(judgeCiGreen("main", SHA, runs)).toMatchObject({ status: "pass", message: "1 check passed on main (a1b2c3d)" });
+  });
+
+  it("fails when the newest run of a check failed, even if an older one passed", () => {
+    const runs = [run("CodeQL", "failure", "completed", "2026-12-06T19:25:04Z"), run("CodeQL", "success", "completed", "2026-11-29T19:24:49Z")];
+    expect(judgeCiGreen("main", SHA, runs).status).toBe("fail");
+  });
+
+  it("treats a run that has not started yet as the newest", () => {
+    const runs = [run("CodeQL", "success", "completed", "2026-12-06T19:25:04Z"), run("CodeQL", null, "queued", null)];
+    expect(judgeCiGreen("main", SHA, runs).status).toBe("warn");
   });
 
   it("warns when no CI ran on the latest commit", () => {

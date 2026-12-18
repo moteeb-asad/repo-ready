@@ -50,7 +50,7 @@ Branches
 
 CI
   ✓ ci-on-pr               .github/workflows/ci.yml
-  ✓ ci-green               12 checks passed on main (2181ab8)
+  ✓ ci-green               4 checks passed on main (2181ab8)
 
 History
   ✓ commit-messages        all 43 recent commits say what changed

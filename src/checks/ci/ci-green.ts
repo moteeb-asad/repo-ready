@@ -5,7 +5,18 @@ const ID = "ci-green";
 const FAILED = new Set(["failure", "timed_out", "cancelled", "startup_failure"]);
 const PASSED = new Set(["success", "neutral", "skipped"]);
 
-export type CheckRun = { name: string; status: string; conclusion: string | null };
+export type CheckRun = { name: string; status: string; conclusion: string | null; startedAt: string | null };
+
+// A workflow can run more than once on the same commit (scheduled CodeQL, a manual run), and
+// GitHub keeps every run. Only the newest run of each check counts. Not started yet = newest.
+export function latestRuns(runs: CheckRun[]): CheckRun[] {
+  const latest = new Map<string, CheckRun>();
+  for (const run of runs) {
+    const kept = latest.get(run.name);
+    if (!kept || (kept.startedAt !== null && (run.startedAt === null || run.startedAt > kept.startedAt))) latest.set(run.name, run);
+  }
+  return [...latest.values()];
+}
 
 // "build, lint and 2 more"
 function names(runs: CheckRun[]): string {
@@ -13,8 +24,9 @@ function names(runs: CheckRun[]): string {
   return runs.length > 3 ? `${shown} and ${runs.length - 3} more` : shown;
 }
 
-// The latest run of each check on the default branch's latest commit.
-export function judgeCiGreen(branch: string, sha: string, runs: CheckRun[]): Result {
+// The check runs on the default branch's latest commit.
+export function judgeCiGreen(branch: string, sha: string, allRuns: CheckRun[]): Result {
+  const runs = latestRuns(allRuns);
   const commit = `${branch} (${sha.slice(0, 7)})`;
   const failed = runs.filter((r) => r.status === "completed" && FAILED.has(r.conclusion ?? ""));
   // Still running, queued, or waiting for approval (action_required).
@@ -60,9 +72,9 @@ export async function ciGreen(): Promise<Result> {
     const { data: repo } = await octokit.rest.repos.get(remote);
     const { data: branch } = await octokit.rest.repos.getBranch({ ...remote, branch: repo.default_branch });
     const sha = branch.commit.sha;
-    // Returns the latest run of each check; 100 is far more checks than a commit has.
+    // 100 is far more check runs than a commit has, even with repeated scheduled runs.
     const { data } = await octokit.rest.checks.listForRef({ ...remote, ref: sha, per_page: 100 });
-    const runs = data.check_runs.map((r) => ({ name: r.name, status: r.status, conclusion: r.conclusion }));
+    const runs = data.check_runs.map((r) => ({ name: r.name, status: r.status, conclusion: r.conclusion, startedAt: r.started_at ?? null }));
     return judgeCiGreen(repo.default_branch, sha, runs);
   } catch (error) {
     // An empty repo has no default branch to read yet.
