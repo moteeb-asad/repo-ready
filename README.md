@@ -161,6 +161,7 @@ npm install
 npm test
 npm run build
 npm link        # makes your local build available as `repo-ready`
+git config core.hooksPath .githooks   # runs typecheck, tests and build before each push
 ```
 
 - Branch from `develop` and open the pull request into `develop`.
