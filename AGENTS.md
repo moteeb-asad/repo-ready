@@ -129,7 +129,7 @@ src/
                      githubClient() (quiet, 20 s limit), apiSkipReason()
   checks/
     branches/        index.ts  branch-protection.ts
-    ci/              index.ts  ci-on-pr.ts
+    ci/              index.ts  ci-on-pr.ts  ci-green.ts
     history/         index.ts  commit-messages.ts  direct-pushes.ts
     secrets/         index.ts
       env/           env-tracked.ts  env-in-history.ts  env-example.ts  agent-files.ts  (local config: .env, AI agent files)
@@ -181,7 +181,7 @@ Each check has a test file next to it (`env-tracked.test.ts`).
 - A release, in order: bump `version` in `package.json` (PR into `develop`), release PR into `main`, then create the GitHub release (`gh release create vX.Y.Z --target <main sha> --generate-notes`). Creating the release runs `.github/workflows/publish.yml`, which stages the version on npm with Trusted Publishing and provenance. Then the maintainer approves it on npmjs.com → Staged Packages with their security key; only then is it live. Never `npm publish` from a laptop (docs/decisions/0003).
 - Before merging a pull request into `develop`, its branch must be up to date with `develop`. Use "Update branch" on the pull request.
 - CI runs on every pull request: lint, type check, tests, build.
-- Commit messages follow Conventional Commits: `feat(checks): add env-in-history check`.
+- Commit messages follow Conventional Commits: `feat(checks): add env-in-history check`. The body is a bullet list (`- ...`), one change per bullet, never a paragraph.
 - No AI attribution in commit messages. Never mention Claude or any AI tool in commits or PRs.
 - Ask me before any commit, push, branch change or deleting files.
 - **Never merge a pull request, into `develop` or `main`.** Open it, wait for CI, and leave the review and the merge to me, every time. No auto-merge: it is off in the repo settings, Dependabot pull requests go into `develop` and are reviewed like any other, and the Actions token cannot approve pull requests.
@@ -210,11 +210,12 @@ Build the smallest thing that solves the task. Nothing more.
 - Repo created: public, `moteeb-asad/repo-ready`, with MIT license and Node `.gitignore`.
 - `develop` branch created.
 - Packages installed: commander, @octokit/rest, execa, picocolors, yaml, typescript, tsup, vitest, @types/node.
-- Published on npm as `check-repo-ready` (the name `repo-ready` was blocked as too similar to `repoready`). The installed command is `repo-ready`. Latest release: `0.2.0`, with a GitHub release per version.
+- Published on npm as `check-repo-ready` (the name `repo-ready` was blocked as too similar to `repoready`). The installed command is `repo-ready`. Latest release: `0.3.0`, with a GitHub release per version.
 - CI: `.github/workflows/ci.yml`, job `check` (type check, test, build) on pull requests and pushes to `main` and `develop`.
 - Rulesets: "Protect main branch" (`main`) and "Protect develop" (`develop`). Both require a pull request and a passing `check`, block force pushes and deletion. Only `develop` requires branches to be up to date: `main` only takes pull requests from `develop`, and CI already tests the merge result, so on `main` it would only force a back-merge after every release. `main` allows merge commits only.
 - Decision records in `docs/decisions/`. Write one only when choosing between real alternatives.
-- Checks built: `branch-protection`, `ci-on-pr`, `commit-messages`, `direct-pushes`, `env-tracked`, `env-in-history`, `agent-files`, `secrets-in-code`, `secrets-in-history`, `secrets-logged`, `env-example`, `push-protection`, `readme`. The report is grouped by section, shows the checked branch, and has a fix hint under each warning and failure.
+- Checks built: `branch-protection`, `ci-on-pr`, `ci-green`, `commit-messages`, `direct-pushes`, `env-tracked`, `env-in-history`, `agent-files`, `secrets-in-code`, `secrets-in-history`, `secrets-logged`, `env-example`, `push-protection`, `readme`. The report is grouped by section, shows the checked branch, and has a fix hint under each warning and failure.
 - Roadmap and progress: private GitHub project "repo-ready roadmap" (Version and Priority fields).
 - Tested against other people's repos (blobless clones in `C:\dev\tests\repo-ready-tests`); false alarms found there are fixed before new checks.
-- Next (v0.3.0): `ci-green`. Use `githubClient()` and `apiSkipReason()` from `github.ts`, like `branch-protection` and `direct-pushes`.
+- `--json` prints the report as JSON (`jsonReport()` in `runner.ts`); stdout holds only the JSON.
+- `--ci` exits with 1 when a check fails (`exitCode()` in `runner.ts`); warnings never fail. Exit 2 means repo-ready could not run (not a git repo).

@@ -1,4 +1,4 @@
-import { apiSkipReason, ghToken, githubClient, githubRemote } from "../../github.js";
+import { apiSkipReason, ghToken, githubClient, githubRemote, noToken } from "../../github.js";
 import type { Result } from "../../types.js";
 
 type Status = Result["status"];
@@ -80,7 +80,7 @@ export async function branchProtection(): Promise<Result | Result[]> {
   if (!remote) return skipped("origin is not a GitHub repo");
 
   const token = await ghToken();
-  if (!token) return skipped("not logged in to GitHub", "Run gh auth login, or set GITHUB_TOKEN");
+  if (!token) return skipped(...noToken());
 
   // The client stays quiet about the expected 404 when there is no develop branch.
   const octokit = githubClient(token);

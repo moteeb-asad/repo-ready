@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { apiSkipReason, parseGitHubRemote } from "./github.js";
+import { afterEach, describe, expect, it } from "vitest";
+import { apiSkipReason, ghToken, noToken, parseGitHubRemote, setLocalOnly } from "./github.js";
 
 describe("parseGitHubRemote", () => {
   const expected = { owner: "moteeb-asad", repo: "repo-ready" };
@@ -54,5 +54,25 @@ describe("apiSkipReason", () => {
 
   it("keeps only the first line of anything else", () => {
     expect(apiSkipReason(new Error("Bad credentials\nmore detail"), remote)).toBe("GitHub API error: Bad credentials");
+  });
+});
+
+// setLocalOnly() can't be undone, so the case without --local runs first.
+describe("--local", () => {
+  const saved = process.env.GH_TOKEN;
+  afterEach(() => {
+    if (saved === undefined) delete process.env.GH_TOKEN;
+    else process.env.GH_TOKEN = saved;
+  });
+
+  it("without --local, a missing token means not logged in", () => {
+    expect(noToken()).toEqual(["not logged in to GitHub", "Run gh auth login, or set GITHUB_TOKEN"]);
+  });
+
+  it("with --local, reads no token even when GH_TOKEN is set", async () => {
+    process.env.GH_TOKEN = "set-but-unused";
+    setLocalOnly();
+    expect(await ghToken()).toBeUndefined();
+    expect(noToken()).toEqual(["--local, no GitHub API calls", "Run without --local to check GitHub settings"]);
   });
 });

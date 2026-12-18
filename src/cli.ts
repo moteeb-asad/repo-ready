@@ -8,19 +8,24 @@ import { history } from "./checks/history/index.js";
 import { readmeGroup } from "./checks/readme/index.js";
 import { secrets } from "./checks/secrets/index.js";
 import { currentBranch, defaultBranch } from "./git.js";
-import { githubRemote } from "./github.js";
-import { run } from "./runner.js";
+import { githubRemote, setLocalOnly } from "./github.js";
+import { exitCode, run } from "./runner.js";
 
 const program = new Command();
 
 program
   .name("repo-ready")
   .description("Check if your GitHub repo is ready to share.")
-  .action(async () => {
+  .option("--local", "local checks only: no GitHub token, no network")
+  .option("--json", "print the results as JSON, for scripts and AI agents")
+  .option("--ci", "exit with code 1 when a check fails, for CI pipelines")
+  .action(async (options: { local?: boolean; json?: boolean; ci?: boolean }) => {
+    if (options.local) setLocalOnly();
+
     const git = await execa("git", ["rev-parse", "--is-inside-work-tree"], { reject: false });
     if (git.failed) {
       console.error("repo-ready: not inside a git repository (or git is not installed). Run it in your project folder.");
-      process.exitCode = 1;
+      process.exitCode = 2; // 2: repo-ready could not run. 1 is kept for failed checks (--ci).
       return;
     }
 
@@ -36,7 +41,8 @@ program
     const note = main && branch !== main ? `checked ${branch}, not ${main}. Run on ${main} to see what visitors see` : undefined;
 
     // Report sections, in print order. Each lives in its own folder under src/checks/.
-    await run([branches, ci, history, secrets, readmeGroup], { title: `${repo} (${branch})`, note });
+    const results = await run([branches, ci, history, secrets, readmeGroup], { repo, branch, defaultBranch: main, note }, { json: options.json ?? false });
+    if (options.ci) process.exitCode = exitCode(results);
   });
 
 await program.parseAsync();

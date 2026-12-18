@@ -12,6 +12,27 @@ no leaked `.env` files, and a README that explains how to run the project.
 
 > Early release (0.x). Checks and output may change between versions.
 
+## The problem it solves
+
+AI tools make it easy to build an app that works. They don't keep the repo healthy, and the
+repo is what other people look at: a recruiter, a reviewer, someone who wants to contribute.
+Many repos shared today look like this:
+
+- one branch, `main`, with every change pushed straight to it and no pull requests
+- no CI, so nothing checks a change before it lands
+- commits called "update", "fix" or "changes"
+- API keys in a committed `.env`, in docs or `.env.example` an AI agent wrote, or in an old
+  commit that was "deleted" but is still in the history
+- local AI agent files committed, such as `.claude/settings.local.json`, which can hold
+  approved commands with secrets in them
+- no README, or the default one, with no way to run the project
+
+Nothing tells you about any of this until someone else notices. Leaked keys are found by bots
+within minutes of a push.
+
+repo-ready checks all of it with one command and tells you what is missing and how to fix it.
+It reads your local git history and your GitHub settings, and changes nothing.
+
 ## Quick start
 
 Run it inside your project folder:
@@ -29,6 +50,7 @@ Branches
 
 CI
   ✓ ci-on-pr               .github/workflows/ci.yml
+  ✓ ci-green               4 checks passed on main (2181ab8)
 
 History
   ✓ commit-messages        all 43 recent commits say what changed
@@ -55,6 +77,40 @@ README
 The file checks read the branch you have checked out (shown in the header). On any other branch
 than the default one, the report says so: run it on the default branch to see what visitors see.
 
+**Not sure you trust it yet?** Start with `--local`. It reads no GitHub token, makes no network
+call, skips the four GitHub checks and runs all the others:
+
+```bash
+npx check-repo-ready --local
+```
+
+Run it without `--local` for the full report.
+
+**For scripts and AI agents**, `--json` prints the same results as JSON, and nothing else:
+
+```bash
+npx check-repo-ready --json
+```
+
+```json
+{
+  "repo": "my-project",
+  "branch": "main",
+  "defaultBranch": "main",
+  "results": [
+    { "group": "Secrets", "id": "env-tracked", "status": "fail", "message": "tracked by git: .env", "hint": "..." }
+  ],
+  "summary": { "problems": 1, "warnings": 0, "passed": 14 }
+}
+```
+
+**In CI**, `--ci` exits with `1` when a check fails, so the pipeline fails too. Warnings never fail
+the run. See [Exit codes](#exit-codes) for a GitHub Actions example.
+
+```bash
+npx check-repo-ready --ci
+```
+
 ## Installation
 
 **Run without installing.** npx downloads the package once and caches it:
@@ -80,11 +136,14 @@ Update with `npm update -g check-repo-ready`, remove with `npm uninstall -g chec
 
 - Node.js 22.12 or newer
 - git
-- For the `branch-protection`, `direct-pushes` and `push-protection` checks only, a GitHub token from one of:
+- For the `branch-protection`, `ci-green`, `direct-pushes` and `push-protection` checks only, a GitHub token from one of:
   - the [GitHub CLI](https://cli.github.com), logged in with `gh auth login`
   - a `GH_TOKEN` or `GITHUB_TOKEN` environment variable (GitHub Actions sets `GITHUB_TOKEN`)
 
   Without a token, that check is skipped and the others still run.
+
+  To try it without any GitHub access, run `npx check-repo-ready --local`: it reads no token,
+  makes no network call, skips those four checks and runs all the others.
 
 ## Checks
 
@@ -92,6 +151,7 @@ Update with `npm update -g check-repo-ready`, remove with `npm uninstall -g chec
 |---|---|---|
 | `branch-protection` | The default branch, and `develop` if it exists, require a pull request and passing CI before a change is merged. The report shows one line per branch. | Warns if a pull request is required but CI is not. Fails if the branch is not protected. Warns instead of failing on a private repo, because protection there needs a paid GitHub plan. |
 | `ci-on-pr` | A workflow in `.github/workflows/` runs on `pull_request`. | Fails. |
+| `ci-green` | Every check on the latest commit of the default branch on GitHub passed (skipped and neutral count as passed). | Fails and names the checks that failed, timed out or were cancelled. Warns while checks are still running, or when no CI ran on that commit. |
 | `commit-messages` | The last 50 commits (merges excluded) say what changed. Vague: one word (`update`, `wip`), only generic words (`minor changes`, `fix bug`), or GitHub's web editor default (`Update index.html`, `Add files via upload`). Conventional Commits prefixes are fine; the text after them is judged. The first commit (`init`, `Initial commit`) is fine. | Warns when 20% or more are vague, fails at 50%, and quotes up to 3. A single vague commit is ignored. |
 | `direct-pushes` | The last 30 commits that landed on the default branch on GitHub came through pull requests (merge, squash or rebase). Only commits since the first pull request count, so direct pushes while setting up a repo don't. Commits inside a merged branch are not counted. | Warns when 20% or more were pushed directly, fails at 50%, and says when the latest one was. A single direct push is ignored. Skipped without a GitHub token. |
 | `env-tracked` | No `.env` or `.env.*` file is tracked by git. `.env.example` is allowed. | Fails and lists the files. |
@@ -112,7 +172,8 @@ reading those settings needs admin access.
 - repo-ready reads your files only on your machine. It never prints, saves or sends a secret:
   it shows the file, line and kind of key, never the key.
 - It changes nothing, downloads nothing, runs none of your code, and has no tracking.
-- It only talks to `api.github.com`, read-only, for `branch-protection`, `direct-pushes` and `push-protection`.
+- It only talks to `api.github.com`, read-only, for `branch-protection`, `ci-green`, `direct-pushes` and `push-protection`. With `--local` it
+  makes no network call at all.
   Your GitHub token is never printed or stored.
 - It never rewrites git history. If a key was committed, **rotate it**: removing it from
   history does not make a leaked key safe again.
@@ -123,15 +184,23 @@ Details, and how to report a vulnerability: [SECURITY.md](SECURITY.md).
 
 | Code | Meaning |
 |---|---|
-| `0` | The checks ran. Problems are shown in the report, not in the exit code. |
-| `1` | Not inside a git repository, or git is not installed. |
+| `0` | The checks ran. Without `--ci`, problems are shown in the report, not in the exit code. |
+| `1` | With `--ci`: at least one check failed. Warnings never fail the run. |
+| `2` | repo-ready could not run: not inside a git repository, or git is not installed. |
 
-A `--ci` flag that exits with `1` when a check fails is planned.
+To fail a GitHub Actions run when a check fails:
+
+```yaml
+- uses: actions/checkout@v7
+  with:
+    fetch-depth: 0 # the history checks need the full history
+- run: npx check-repo-ready --ci
+  env:
+    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+```
 
 ## Roadmap
 
-- `ci-green` check: the last CI run on the default branch passed
-- `--json` output for scripts and AI agents, and `--ci` for exit codes
 - `repo-ready explain <check>`: what a problem means and how to fix it
 - `--fix`: fix what can be fixed (a ruleset, a CI workflow, `.env.example`), always through a
   pull request and only after asking
@@ -161,6 +230,7 @@ npm install
 npm test
 npm run build
 npm link        # makes your local build available as `repo-ready`
+git config core.hooksPath .githooks   # runs typecheck, tests and build before each push
 ```
 
 - Branch from `develop` and open the pull request into `develop`.
