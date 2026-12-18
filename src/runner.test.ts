@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jsonReport } from "./runner.js";
+import { exitCode, jsonReport } from "./runner.js";
 
 const header = { repo: "my-app", branch: "feat/x", defaultBranch: "main", note: "checked feat/x, not main" };
 
@@ -45,5 +45,26 @@ describe("jsonReport", () => {
       results: [{ group: "CI", id: "ci-on-pr", status: "fail", message: "no workflow" }],
       summary: { problems: 1, warnings: 0, passed: 0 },
     });
+  });
+});
+
+describe("exitCode", () => {
+  it("is 0 when every check passes or warns", () => {
+    expect(exitCode([])).toBe(0);
+    expect(
+      exitCode([
+        { id: "env-tracked", status: "pass", message: "no .env file is tracked" },
+        { id: "push-protection", status: "warn", message: "push protection is off" },
+      ]),
+    ).toBe(0);
+  });
+
+  it("is 1 when a check fails", () => {
+    expect(
+      exitCode([
+        { id: "env-tracked", status: "pass", message: "no .env file is tracked" },
+        { id: "branch-protection", status: "fail", message: "not protected" },
+      ]),
+    ).toBe(1);
   });
 });

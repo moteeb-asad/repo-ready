@@ -104,6 +104,13 @@ npx check-repo-ready --json
 }
 ```
 
+**In CI**, `--ci` exits with `1` when a check fails, so the pipeline fails too. Warnings never fail
+the run. See [Exit codes](#exit-codes) for a GitHub Actions example.
+
+```bash
+npx check-repo-ready --ci
+```
+
 ## Installation
 
 **Run without installing.** npx downloads the package once and caches it:
@@ -177,15 +184,23 @@ Details, and how to report a vulnerability: [SECURITY.md](SECURITY.md).
 
 | Code | Meaning |
 |---|---|
-| `0` | The checks ran. Problems are shown in the report, not in the exit code. |
-| `1` | Not inside a git repository, or git is not installed. |
+| `0` | The checks ran. Without `--ci`, problems are shown in the report, not in the exit code. |
+| `1` | With `--ci`: at least one check failed. Warnings never fail the run. |
+| `2` | repo-ready could not run: not inside a git repository, or git is not installed. |
 
-A `--ci` flag that exits with `1` when a check fails is planned.
+To fail a GitHub Actions run when a check fails:
+
+```yaml
+- uses: actions/checkout@v7
+  with:
+    fetch-depth: 0 # the history checks need the full history
+- run: npx check-repo-ready --ci
+  env:
+    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+```
 
 ## Roadmap
 
-- `ci-green` check: the last CI run on the default branch passed
-- `--ci` for exit codes
 - `repo-ready explain <check>`: what a problem means and how to fix it
 - `--fix`: fix what can be fixed (a ruleset, a CI workflow, `.env.example`), always through a
   pull request and only after asking
