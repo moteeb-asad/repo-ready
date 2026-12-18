@@ -76,6 +76,15 @@ README
 The file checks read the branch you have checked out (shown in the header). On any other branch
 than the default one, the report says so: run it on the default branch to see what visitors see.
 
+**Not sure you trust it yet?** Start with `--local`. It reads no GitHub token, makes no network
+call, skips the three GitHub checks and runs all the others:
+
+```bash
+npx check-repo-ready --local
+```
+
+Run it without `--local` for the full report.
+
 ## Installation
 
 **Run without installing.** npx downloads the package once and caches it:
