@@ -8,7 +8,7 @@ import { history } from "./checks/history/index.js";
 import { readmeGroup } from "./checks/readme/index.js";
 import { secrets } from "./checks/secrets/index.js";
 import { currentBranch, defaultBranch } from "./git.js";
-import { githubRemote } from "./github.js";
+import { githubRemote, setLocalOnly } from "./github.js";
 import { run } from "./runner.js";
 
 const program = new Command();
@@ -16,7 +16,10 @@ const program = new Command();
 program
   .name("repo-ready")
   .description("Check if your GitHub repo is ready to share.")
-  .action(async () => {
+  .option("--local", "local checks only: no GitHub token, no network")
+  .action(async (options: { local?: boolean }) => {
+    if (options.local) setLocalOnly();
+
     const git = await execa("git", ["rev-parse", "--is-inside-work-tree"], { reject: false });
     if (git.failed) {
       console.error("repo-ready: not inside a git repository (or git is not installed). Run it in your project folder.");

@@ -107,6 +107,9 @@ Update with `npm update -g check-repo-ready`, remove with `npm uninstall -g chec
 
   Without a token, that check is skipped and the others still run.
 
+  To try it without any GitHub access, run `npx check-repo-ready --local`: it reads no token,
+  makes no network call, skips those three checks and runs all the others.
+
 ## Checks
 
 | Check | Passes when | Otherwise |
@@ -133,7 +136,8 @@ reading those settings needs admin access.
 - repo-ready reads your files only on your machine. It never prints, saves or sends a secret:
   it shows the file, line and kind of key, never the key.
 - It changes nothing, downloads nothing, runs none of your code, and has no tracking.
-- It only talks to `api.github.com`, read-only, for `branch-protection`, `direct-pushes` and `push-protection`.
+- It only talks to `api.github.com`, read-only, for `branch-protection`, `direct-pushes` and `push-protection`. With `--local` it
+  makes no network call at all.
   Your GitHub token is never printed or stored.
 - It never rewrites git history. If a key was committed, **rotate it**: removing it from
   history does not make a leaked key safe again.

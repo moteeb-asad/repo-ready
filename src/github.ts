@@ -41,12 +41,27 @@ export async function githubRemote(): Promise<GitHubRepo | undefined> {
   return result.failed ? undefined : parseGitHubRemote(result.stdout);
 }
 
+// --local: no token is read and no GitHub API call is made. cli.ts sets it before the checks run.
+let localOnly = false;
+
+export function setLocalOnly(): void {
+  localOnly = true;
+}
+
 // GH_TOKEN, then GITHUB_TOKEN (set in GitHub Actions), then the GitHub CLI login.
 // Same order gh uses. See docs/decisions/0002-reuse-gh-token.md. Never print it.
 export async function ghToken(): Promise<string | undefined> {
+  if (localOnly) return undefined;
   const fromEnv = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
   if (fromEnv) return fromEnv;
 
   const result = await execa("gh", ["auth", "token"], { reject: false });
   return result.failed || !result.stdout ? undefined : result.stdout.trim();
+}
+
+// Why a GitHub check has no token, and what to do: [message, hint].
+export function noToken(): [string, string] {
+  return localOnly
+    ? ["--local, no GitHub API calls", "Run without --local to check GitHub settings"]
+    : ["not logged in to GitHub", "Run gh auth login, or set GITHUB_TOKEN"];
 }

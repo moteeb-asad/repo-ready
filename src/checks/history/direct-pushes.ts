@@ -1,4 +1,4 @@
-import { apiSkipReason, ghToken, githubClient, githubRemote } from "../../github.js";
+import { apiSkipReason, ghToken, githubClient, githubRemote, noToken } from "../../github.js";
 import type { Result } from "../../types.js";
 
 const ID = "direct-pushes";
@@ -124,7 +124,7 @@ export async function directPushes(): Promise<Result> {
   if (!remote) return skipped("origin is not a GitHub repo");
 
   const token = await ghToken();
-  if (!token) return skipped("not logged in to GitHub", "Run gh auth login, or set GITHUB_TOKEN");
+  if (!token) return skipped(...noToken());
 
   const octokit = githubClient(token);
 
