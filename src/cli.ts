@@ -17,7 +17,8 @@ program
   .name("repo-ready")
   .description("Check if your GitHub repo is ready to share.")
   .option("--local", "local checks only: no GitHub token, no network")
-  .action(async (options: { local?: boolean }) => {
+  .option("--json", "print the results as JSON, for scripts and AI agents")
+  .action(async (options: { local?: boolean; json?: boolean }) => {
     if (options.local) setLocalOnly();
 
     const git = await execa("git", ["rev-parse", "--is-inside-work-tree"], { reject: false });
@@ -39,7 +40,7 @@ program
     const note = main && branch !== main ? `checked ${branch}, not ${main}. Run on ${main} to see what visitors see` : undefined;
 
     // Report sections, in print order. Each lives in its own folder under src/checks/.
-    await run([branches, ci, history, secrets, readmeGroup], { title: `${repo} (${branch})`, note });
+    await run([branches, ci, history, secrets, readmeGroup], { repo, branch, defaultBranch: main, note }, { json: options.json ?? false });
   });
 
 await program.parseAsync();

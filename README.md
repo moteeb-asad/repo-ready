@@ -86,6 +86,24 @@ npx check-repo-ready --local
 
 Run it without `--local` for the full report.
 
+**For scripts and AI agents**, `--json` prints the same results as JSON, and nothing else:
+
+```bash
+npx check-repo-ready --json
+```
+
+```json
+{
+  "repo": "my-project",
+  "branch": "main",
+  "defaultBranch": "main",
+  "results": [
+    { "group": "Secrets", "id": "env-tracked", "status": "fail", "message": "tracked by git: .env", "hint": "..." }
+  ],
+  "summary": { "problems": 1, "warnings": 0, "passed": 14 }
+}
+```
+
 ## Installation
 
 **Run without installing.** npx downloads the package once and caches it:
@@ -167,7 +185,7 @@ A `--ci` flag that exits with `1` when a check fails is planned.
 ## Roadmap
 
 - `ci-green` check: the last CI run on the default branch passed
-- `--json` output for scripts and AI agents, and `--ci` for exit codes
+- `--ci` for exit codes
 - `repo-ready explain <check>`: what a problem means and how to fix it
 - `--fix`: fix what can be fixed (a ruleset, a CI workflow, `.env.example`), always through a
   pull request and only after asking
