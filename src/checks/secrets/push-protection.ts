@@ -1,4 +1,4 @@
-import { apiSkipReason, ghToken, githubClient, githubRemote } from "../../github.js";
+import { apiSkipReason, ghToken, githubClient, githubRemote, noToken } from "../../github.js";
 import type { Result } from "../../types.js";
 
 const ID = "push-protection";
@@ -44,7 +44,10 @@ export async function pushProtection(): Promise<Result> {
   if (!remote) return warn("skipped: origin is not a GitHub repo");
 
   const token = await ghToken();
-  if (!token) return warn("skipped: not logged in to GitHub", "Run gh auth login, or set GITHUB_TOKEN");
+  if (!token) {
+    const [reason, hint] = noToken();
+    return warn(`skipped: ${reason}`, hint);
+  }
 
   try {
     const { data } = await githubClient(token).rest.repos.get(remote);

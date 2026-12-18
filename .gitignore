@@ -151,3 +151,4 @@ vite.config.ts.timestamp-*
 # Local AI agent files: one developer's settings, may hold secrets (agent-files check)
 .claude/settings.local.json
 CLAUDE.local.md
+.claude/handoff.md
