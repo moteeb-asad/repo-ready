@@ -50,6 +50,7 @@ Branches
 
 CI
   ✓ ci-on-pr               .github/workflows/ci.yml
+  ✓ ci-green               4 checks passed on main (2181ab8)
 
 History
   ✓ commit-messages        all 43 recent commits say what changed
@@ -77,7 +78,7 @@ The file checks read the branch you have checked out (shown in the header). On a
 than the default one, the report says so: run it on the default branch to see what visitors see.
 
 **Not sure you trust it yet?** Start with `--local`. It reads no GitHub token, makes no network
-call, skips the three GitHub checks and runs all the others:
+call, skips the four GitHub checks and runs all the others:
 
 ```bash
 npx check-repo-ready --local
@@ -110,14 +111,14 @@ Update with `npm update -g check-repo-ready`, remove with `npm uninstall -g chec
 
 - Node.js 22.12 or newer
 - git
-- For the `branch-protection`, `direct-pushes` and `push-protection` checks only, a GitHub token from one of:
+- For the `branch-protection`, `ci-green`, `direct-pushes` and `push-protection` checks only, a GitHub token from one of:
   - the [GitHub CLI](https://cli.github.com), logged in with `gh auth login`
   - a `GH_TOKEN` or `GITHUB_TOKEN` environment variable (GitHub Actions sets `GITHUB_TOKEN`)
 
   Without a token, that check is skipped and the others still run.
 
   To try it without any GitHub access, run `npx check-repo-ready --local`: it reads no token,
-  makes no network call, skips those three checks and runs all the others.
+  makes no network call, skips those four checks and runs all the others.
 
 ## Checks
 
@@ -125,6 +126,7 @@ Update with `npm update -g check-repo-ready`, remove with `npm uninstall -g chec
 |---|---|---|
 | `branch-protection` | The default branch, and `develop` if it exists, require a pull request and passing CI before a change is merged. The report shows one line per branch. | Warns if a pull request is required but CI is not. Fails if the branch is not protected. Warns instead of failing on a private repo, because protection there needs a paid GitHub plan. |
 | `ci-on-pr` | A workflow in `.github/workflows/` runs on `pull_request`. | Fails. |
+| `ci-green` | Every check on the latest commit of the default branch on GitHub passed (skipped and neutral count as passed). | Fails and names the checks that failed, timed out or were cancelled. Warns while checks are still running, or when no CI ran on that commit. |
 | `commit-messages` | The last 50 commits (merges excluded) say what changed. Vague: one word (`update`, `wip`), only generic words (`minor changes`, `fix bug`), or GitHub's web editor default (`Update index.html`, `Add files via upload`). Conventional Commits prefixes are fine; the text after them is judged. The first commit (`init`, `Initial commit`) is fine. | Warns when 20% or more are vague, fails at 50%, and quotes up to 3. A single vague commit is ignored. |
 | `direct-pushes` | The last 30 commits that landed on the default branch on GitHub came through pull requests (merge, squash or rebase). Only commits since the first pull request count, so direct pushes while setting up a repo don't. Commits inside a merged branch are not counted. | Warns when 20% or more were pushed directly, fails at 50%, and says when the latest one was. A single direct push is ignored. Skipped without a GitHub token. |
 | `env-tracked` | No `.env` or `.env.*` file is tracked by git. `.env.example` is allowed. | Fails and lists the files. |
@@ -145,7 +147,7 @@ reading those settings needs admin access.
 - repo-ready reads your files only on your machine. It never prints, saves or sends a secret:
   it shows the file, line and kind of key, never the key.
 - It changes nothing, downloads nothing, runs none of your code, and has no tracking.
-- It only talks to `api.github.com`, read-only, for `branch-protection`, `direct-pushes` and `push-protection`. With `--local` it
+- It only talks to `api.github.com`, read-only, for `branch-protection`, `ci-green`, `direct-pushes` and `push-protection`. With `--local` it
   makes no network call at all.
   Your GitHub token is never printed or stored.
 - It never rewrites git history. If a key was committed, **rotate it**: removing it from
